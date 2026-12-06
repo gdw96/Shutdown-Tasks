@@ -61,9 +61,9 @@ class ShutdownTasksConfigurable(private val project: Project) :
             row {
                 label(ShutdownTasksBundle.message("dialog.configurable.label.timeout"))
                 timeoutIntSpinner = spinner(
-                        IntRange(ShutdownTasksState.MIN_TIMEOUT_SECONDS, ShutdownTasksState.MAX_TIMEOUT_SECONDS),
-                        1
-                    )
+                    IntRange(ShutdownTasksState.MIN_TIMEOUT_SECONDS, ShutdownTasksState.MAX_TIMEOUT_SECONDS),
+                    1
+                )
                     .comment(
                         ShutdownTasksBundle.message(
                             "dialog.configurable.label.timeout.comment",
@@ -99,6 +99,12 @@ class ShutdownTasksConfigurable(private val project: Project) :
         timeoutIntSpinner?.value = state.getTimeoutSeconds()
     }
 
+    /**
+     * Builds the ordered list of configuration IDs currently shown in the UI.
+     */
+    private fun currentUiIds(): List<String> =
+        (0 until listModel.size()).map { listModel.getElementAt(it).uniqueID }
+
     override fun apply() {
         super.apply()
 
@@ -124,13 +130,8 @@ class ShutdownTasksConfigurable(private val project: Project) :
             }
         }
 
-        val configIds = mutableListOf<String>()
-        for (i in 0 until listModel.size()) {
-            configIds.add(listModel.getElementAt(i).uniqueID)
-        }
-
         val state = ShutdownTasksState.getInstance(project)
-        state.setConfigurationIds(configIds)
+        state.setConfigurationIds(currentUiIds())
 
         // Parse and validate the timeout
         val timeout = timeoutIntSpinner?.value ?: ShutdownTasksState.DEFAULT_TIMEOUT_SECONDS
@@ -138,14 +139,9 @@ class ShutdownTasksConfigurable(private val project: Project) :
     }
 
     override fun isModified(): Boolean {
-        val currentIds = mutableListOf<String>()
-        for (i in 0 until listModel.size()) {
-            currentIds.add(listModel.getElementAt(i).uniqueID)
-        }
         val state = ShutdownTasksState.getInstance(project)
-        val savedIds = state.getConfigurationIds()
 
-        val idsModified = currentIds != savedIds
+        val idsModified = currentUiIds() != state.getConfigurationIds()
 
         val timeout = timeoutIntSpinner?.value ?: ShutdownTasksState.DEFAULT_TIMEOUT_SECONDS
         val timeoutModified = timeout != state.getTimeoutSeconds()
@@ -157,7 +153,7 @@ class ShutdownTasksConfigurable(private val project: Project) :
         val runManager = RunManager.getInstance(project)
         val allConfigurations = runManager.allSettings
 
-        val currentIds = (0 until listModel.size()).map { listModel.getElementAt(it).uniqueID }.toSet()
+        val currentIds = currentUiIds().toSet()
         val availableConfigs = allConfigurations.filter { it.uniqueID !in currentIds }
 
         if (availableConfigs.isEmpty()) {
@@ -191,12 +187,12 @@ class ShutdownTasksConfigurable(private val project: Project) :
     }
 
     private fun editTask() {
-        val selectedIndices = taskList.selectedIndices
-        if (selectedIndices.size > 1) return
+        val selectedIndex = taskList.selectedIndex
+        if (selectedIndex < 0) {
+            return
+        }
 
-        val selected: RunnerAndConfigurationSettings = listModel.getElementAt(selectedIndices[0]) ?: return
-
-        RunnerAndConfigurationSettingsUtils.openEditConfigurationDialog(project, selected)
+        RunnerAndConfigurationSettingsUtils.openEditConfigurationDialog(project, listModel.getElementAt(selectedIndex))
     }
 
     private fun removeTask() {

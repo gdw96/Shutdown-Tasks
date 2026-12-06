@@ -7,7 +7,10 @@
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
     <name>Shutdown Tasks</name>
 
-    <version>1.0.1</version>
+    <!-- NOTE: when building with the IntelliJ Platform Gradle Plugin 2.x,
+         this version is overridden by `version` in build.gradle.kts.
+         Keep both in sync on every release. -->
+    <version>1.1.0</version>
     <idea-version since-build="252"/>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
@@ -21,15 +24,26 @@
 
         <h3>Features</h3>
         <ul>
-            <li><strong>Automated Execution:</strong> Run configured run/debug configuration on project close</li>
+            <li><strong>Automated Execution:</strong> Run configured run/debug configurations on project close</li>
             <li><strong>Task Management:</strong> Add, remove, edit and reorder tasks with an intuitive UI</li>
             <li><strong>Visual Feedback:</strong> Progress dialog shows current task execution and elapsed time</li>
             <li><strong>Sequential Execution:</strong> Tasks run in the order you define</li>
+            <li><strong>Reliable Completion Detection:</strong> A task finishing early releases the next one immediately - the full timeout is only waited when a process is actually still running</li>
+            <li><strong>No Orphaned Processes:</strong> If a task exceeds its timeout, or if execution is canceled, its process is terminated instead of being left running in the background</li>
+            <li><strong>Cancel Really Cancels:</strong> Canceling the progress dialog stops the whole batch - remaining tasks are skipped</li>
+            <li><strong>Fast Failure:</strong> A configuration that fails to start is reported immediately instead of silently consuming its whole timeout</li>
             <li><strong>Configurable Timeout:</strong> Set timeout per task (1-300 seconds)</li>
         </ul>
 
         <h3>Important</h3>
         <p><strong>⚠️ Shell Script tasks must not have "Execute in the terminal" selected.</strong></p>
+
+        <h3>How Tasks Execute</h3>
+        <ul>
+            <li><strong>Close Project</strong> (File → Close Project): tasks run in the foreground with a visible progress dialog that can be canceled at any time.</li>
+            <li><strong>Exit IDE</strong> (File → Exit or window close): tasks still run, but the IDE window closes immediately, so no progress dialog is shown. Use "Close Project" first if you want to monitor execution.</li>
+            <li>On timeout or cancellation, the task's process is terminated so nothing keeps running after the project is closed.</li>
+        </ul>
 
         <h3>Use Cases</h3>
         <ul>
@@ -41,12 +55,20 @@
         </ul>
 
         <h3>Configuration</h3>
-        <p>Configure shutdown tasks in <strong>Settings → Tools → Shutdown Tasks</strong></p>
+        <p>Configure shutdown tasks in <strong>Settings → Tools → Shutdown Tasks</strong>. Settings are stored per project in <code>.idea/workspace.xml</code>.</p>
     ]]></description>
 
 
     <!-- Change notes for the current version -->
     <change-notes><![CDATA[
+        <h3>Version 1.1.0</h3>
+        <ul>
+            <li><strong>Cancel now stops the whole batch:</strong> previously, canceling the progress dialog only skipped the wait - subsequent tasks were still launched. Remaining tasks are now skipped as expected.</li>
+            <li><strong>Processes are no longer orphaned:</strong> when a task exceeds its timeout or is canceled, its process is now terminated instead of being left running in the background.</li>
+            <li><strong>Instant completion detection:</strong> the next task starts as soon as the current process terminates, instead of being detected by periodic polling.</li>
+            <li><strong>Failed starts no longer consume the timeout:</strong> a configuration that cannot start is reported immediately with its name, instead of silently waiting for the full timeout.</li>
+            <li>Fixed a crash when pressing the Edit button in the task list with no task selected.</li>
+        </ul>
         <h3>Version 1.0.1</h3>
         <ul>
             <li>Fixed an issue that could cause an error when selecting run configurations.</li>
